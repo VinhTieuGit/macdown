@@ -33,6 +33,8 @@ static CGFloat    const kMPDefaultEditorLineSpacing = 3.0;
 static BOOL       const kMPDefaultEditorSyncScrolling = YES;
 static NSString * const kMPDefaultEditorThemeName = @"Tomorrow+";
 static NSString * const kMPDefaultHtmlStyleName = @"GitHub2";
+static NSString * const kMPDefaultTerminalFontName = @"MesloLGS NF";
+static NSString * const kMPDefaultTerminalThemeName = @"Paper";
 
 
 @implementation MPPreferences
@@ -126,6 +128,9 @@ static NSString * const kMPDefaultHtmlStyleName = @"GitHub2";
 @dynamic htmlMermaid;
 @dynamic htmlCodeBlockAccessory;
 @dynamic htmlRendersTOC;
+
+@dynamic terminalFontName;
+@dynamic terminalThemeName;
 
 // Private preference.
 @dynamic editorBaseFontInfo;
@@ -283,6 +288,10 @@ static NSString * const kMPDefaultHtmlStyleName = @"GitHub2";
         self.editorInsertPrefixInBlock = YES;
     if (![defaults objectForKey:@"htmlTemplateName"])
         self.htmlTemplateName = @"Default";
+    if (![defaults objectForKey:@"terminalFontName"])
+        self.terminalFontName = kMPDefaultTerminalFontName;
+    if (![defaults objectForKey:@"terminalThemeName"])
+        self.terminalThemeName = kMPDefaultTerminalThemeName;
 }
 
 @end

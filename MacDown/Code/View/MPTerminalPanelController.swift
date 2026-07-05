@@ -37,6 +37,25 @@ public class MPTerminalPanelController: NSObject {
         terminalView.translatesAutoresizingMaskIntoConstraints = false
     }
 
+    /// Sets the terminal's font. A Nerd Font is preferred so Powerline /
+    /// prompt-theme glyphs (p10k, oh-my-zsh) render instead of missing-glyph
+    /// boxes. Unknown font names are ignored, leaving SwiftTerm's default.
+    @objc(applyFontNamed:size:) public func applyFont(named name: String, size: CGFloat = 12) {
+        if let font = NSFont(name: name, size: size) {
+            terminalView.font = font
+        }
+    }
+
+    /// Applies a named color theme (background/foreground/cursor/ANSI-16).
+    /// Unknown names fall back to the "Paper" default (see MPTerminalTheme).
+    @objc(applyThemeNamed:) public func applyTheme(named name: String) {
+        let theme = MPTerminalTheme.theme(named: name)
+        terminalView.nativeBackgroundColor = theme.background
+        terminalView.nativeForegroundColor = theme.foreground
+        terminalView.caretColor = theme.cursor
+        terminalView.installColors(theme.ansiColors)
+    }
+
     /// Launches the user's login shell in the PTY if none is running.
     @objc public func startIfNeeded() {
         guard !isRunning else { return }

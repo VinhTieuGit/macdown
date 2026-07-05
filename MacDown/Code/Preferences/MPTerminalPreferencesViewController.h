@@ -12,4 +12,7 @@
 @interface MPTerminalPreferencesViewController : MPPreferencesViewController
     <MASPreferencesViewController>
 
+@property (weak) IBOutlet NSPopUpButton *fontPopUpButton;
+@property (weak) IBOutlet NSPopUpButton *themePopUpButton;
+
 @end

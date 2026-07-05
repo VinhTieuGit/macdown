@@ -31,6 +31,7 @@
 #import "WebView+WebViewPrivateHeaders.h"
 #import "MPToolbarController.h"
 #import <JavaScriptCore/JavaScriptCore.h>
+#import "MacDown-Swift.h"   // Xcode-generated header for MPTerminalPanelController (Swift)
 
 static NSString * const kMPDefaultAutosaveName = @"Untitled";
 
@@ -215,6 +216,11 @@ typedef NS_ENUM(NSUInteger, MPWordCountType) {
 @property (strong) NSArray<NSNumber *> *webViewHeaderLocations;
 @property (strong) NSArray<NSNumber *> *editorHeaderLocations;
 @property (nonatomic) BOOL inLiveScroll;
+
+// Terminal pane (feature/terminal-pane). Lazily installed on first toggle.
+@property (strong) MPTerminalPanelController *terminalController;
+@property (strong) NSSplitView *terminalSplitView;  // outer vertical split wrapping editor|preview
+@property (nonatomic) BOOL terminalVisible;
 
 // Store file content in initializer until nib is loaded.
 @property (copy) NSString *loadedString;
@@ -470,9 +476,93 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     }
 }
 
+#pragma mark - Terminal pane
+
+// Wraps the existing editor|preview split (self.splitView, pinned to the
+// window contentView on all 4 edges in MPDocument.xib) in an outer vertical
+// NSSplitView so a terminal pane can share vertical space beneath it. Done
+// once, lazily, on first toggle — MPDocument.xib is never touched.
+- (void)mp_installTerminalSplitIfNeeded
+{
+    if (self.terminalSplitView)
+        return;
+
+    NSSplitView *existing = self.splitView;     // editor|preview split
+    NSView *contentView = existing.superview;   // window contentView (per XIB)
+    if (!existing || !contentView)
+        return;
+
+    NSSplitView *outer = [[NSSplitView alloc] initWithFrame:contentView.bounds];
+    outer.vertical = NO;                        // horizontal divider: panes stacked top/bottom
+    outer.dividerStyle = NSSplitViewDividerStyleThin;
+    outer.translatesAutoresizingMaskIntoConstraints = NO;
+
+    [existing removeFromSuperview];             // drops its 4 edge constraints to contentView
+    // Old-style NSSplitView frames its arranged subviews directly.
+    existing.translatesAutoresizingMaskIntoConstraints = YES;
+    [outer addSubview:existing];
+    [contentView addSubview:outer];
+
+    // Pin outer to contentView, mirroring the constraints the XIB put on splitView.
+    [NSLayoutConstraint activateConstraints:@[
+        [outer.leadingAnchor constraintEqualToAnchor:contentView.leadingAnchor],
+        [outer.trailingAnchor constraintEqualToAnchor:contentView.trailingAnchor],
+        [outer.topAnchor constraintEqualToAnchor:contentView.topAnchor],
+        [outer.bottomAnchor constraintEqualToAnchor:contentView.bottomAnchor],
+    ]];
+
+    self.terminalSplitView = outer;
+}
+
+- (IBAction)toggleTerminal:(id)sender
+{
+    [self mp_installTerminalSplitIfNeeded];
+    if (!self.terminalSplitView)
+        return;
+
+    if (!self.terminalController)
+    {
+        NSString *dir = self.fileURL.URLByDeletingLastPathComponent.path;
+        if (!dir)
+            dir = NSHomeDirectory();
+        self.terminalController =
+            [[MPTerminalPanelController alloc] initWithWorkingDirectory:dir];
+        [self.terminalController applyFontNamed:self.preferences.terminalFontName
+                                            size:12];
+        [self.terminalController applyThemeNamed:self.preferences.terminalThemeName];
+    }
+
+    if (!self.terminalVisible)
+    {
+        NSView *tv = self.terminalController.view;
+        tv.translatesAutoresizingMaskIntoConstraints = YES;   // framed by outer split
+        [self.terminalSplitView addSubview:tv];               // becomes bottom pane
+        [self.terminalController startIfNeeded];
+        [self.terminalController makeFirstResponderIn:self.windowForSheet];
+        self.terminalVisible = YES;
+
+        // Force a layout pass: the outer split's constraints may have just
+        // been installed this call (mp_installTerminalSplitIfNeeded), so
+        // bounds can still read 0 here without this, silently skipping the
+        // position set below and leaving NSSplitView's own uncontrolled
+        // default distribution (observed: terminal grabbing ~2/3 instead).
+        [self.terminalSplitView layoutSubtreeIfNeeded];
+
+        // Terminal gets the bottom 1/3; editor|preview keeps the top 2/3.
+        CGFloat h = self.terminalSplitView.bounds.size.height;
+        if (h > 0)
+            [self.terminalSplitView setPosition:(h * (2.0 / 3.0)) ofDividerAtIndex:0];
+    }
+    else
+    {
+        [self.terminalController.view removeFromSuperview];    // hide, keep shell alive
+        self.terminalVisible = NO;
+    }
+}
+
 - (void)close
 {
-    if (self.needsToUnregister) 
+    if (self.needsToUnregister)
     {
         // Close can be called multiple times, but this can only be done once.
         // http://www.cocoabuilder.com/archive/cocoa/240166-nsdocument-close-method-calls-itself.html
@@ -494,6 +584,10 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
             [defaults removeObserver:self forKeyPath:key];
         for (NSString *key in MPEditorKeysToObserve())
             [self.editor removeObserver:self forKeyPath:key];
+
+        // Kill the terminal's shell so no orphan process outlives the window.
+        [self.terminalController terminate];
+        self.terminalController = nil;
     }
 
     [super close];
@@ -1142,6 +1236,13 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     {
         [renderer parseIfPreferencesChanged];
         [renderer renderIfPreferencesChanged];
+    }
+
+    if (self.terminalController)
+    {
+        [self.terminalController applyFontNamed:self.preferences.terminalFontName
+                                            size:12];
+        [self.terminalController applyThemeNamed:self.preferences.terminalThemeName];
     }
 }
 

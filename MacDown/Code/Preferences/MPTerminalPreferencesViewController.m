@@ -11,6 +11,7 @@
 #import "MPPreferences.h"
 #import "MPTerminalPreferencesViewController.h"
 #import "MPUtilities.h"
+#import "MacDown-Swift.h"   // Xcode-generated header for MPTerminalTheme (Swift)
 
 
 NS_INLINE NSColor *MPGetInstallationIndicatorColor(BOOL installed)
@@ -91,9 +92,12 @@ NS_INLINE NSColor *MPGetInstallationIndicatorColor(BOOL installed)
 {
     [super viewDidLoad];
     [self highlightMacdownInInfo];
-    
+
     self.installUninstallButton.target = self;
     self.shellUtilityURL = nil;
+
+    [self populateFontPopUpButton];
+    [self populateThemePopUpButton];
 }
 
 - (void)viewWillAppear
@@ -204,6 +208,55 @@ NS_INLINE NSColor *MPGetInstallationIndicatorColor(BOOL installed)
     }
 
     self.infoTextField.attributedStringValue = attributedInfoString;
+}
+
+/**
+ * Fills the Font dropdown with installed monospace fonts and selects the
+ * currently configured terminal font (see MPPreferences.terminalFontName).
+ */
+- (void)populateFontPopUpButton
+{
+    NSArray<NSString *> *fontNames =
+        [[NSFontManager sharedFontManager]
+            availableFontNamesWithTraits:NSFixedPitchFontMask];
+    [self.fontPopUpButton removeAllItems];
+    [self.fontPopUpButton addItemsWithTitles:fontNames];
+
+    NSString *currentFont = self.preferences.terminalFontName;
+    if (currentFont && [fontNames containsObject:currentFont])
+        [self.fontPopUpButton selectItemWithTitle:currentFont];
+
+    self.fontPopUpButton.target = self;
+    self.fontPopUpButton.action = @selector(fontChanged:);
+}
+
+/**
+ * Fills the Theme dropdown with the built-in terminal color themes and
+ * selects the currently configured one (see MPPreferences.terminalThemeName).
+ */
+- (void)populateThemePopUpButton
+{
+    NSArray<MPTerminalTheme *> *themes = MPTerminalTheme.allThemes;
+    [self.themePopUpButton removeAllItems];
+    for (MPTerminalTheme *theme in themes)
+        [self.themePopUpButton addItemWithTitle:theme.name];
+
+    NSString *currentTheme = self.preferences.terminalThemeName;
+    if (currentTheme)
+        [self.themePopUpButton selectItemWithTitle:currentTheme];
+
+    self.themePopUpButton.target = self;
+    self.themePopUpButton.action = @selector(themeChanged:);
+}
+
+- (void)fontChanged:(id)sender
+{
+    self.preferences.terminalFontName = self.fontPopUpButton.selectedItem.title;
+}
+
+- (void)themeChanged:(id)sender
+{
+    self.preferences.terminalThemeName = self.themePopUpButton.selectedItem.title;
 }
 
 @end

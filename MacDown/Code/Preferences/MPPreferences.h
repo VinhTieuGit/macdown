@@ -73,6 +73,9 @@ extern NSString * const MPDidDetectFreshInstallationNotification;
 @property (assign) NSURL *htmlDefaultDirectoryUrl;
 @property (assign) BOOL htmlRendersTOC;
 
+@property (assign) NSString *terminalFontName;
+@property (assign) NSString *terminalThemeName;
+
 // Calculated values.
 @property (readonly) NSString *editorBaseFontName;
 @property (readonly) CGFloat editorBaseFontSize;
