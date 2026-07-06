@@ -376,6 +376,12 @@
                                     <action selector="toggleTerminal:" target="-1" id="trm-Ac-001"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Run Code Block" keyEquivalent="&#13;" id="run-Fn-001">
+                                <modifierMask key="keyEquivalentModifierMask" command="YES"/>
+                                <connections>
+                                    <action selector="runFenceAtCursor:" target="-1" id="run-Ac-001"/>
+                                </connections>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="onf-Mq-Pah"/>
                             <menuItem title="Left 1:3 Right" id="VW7-VH-9yl">
                                 <modifierMask key="keyEquivalentModifierMask"/>

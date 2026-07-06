@@ -560,6 +560,100 @@ static void (^MPGetPreviewLoadingCompletionHandler(MPDocument *doc))()
     }
 }
 
+// Only these fence language tags run in the terminal; anything else
+// (including no tag) is a no-op, per Vinh's "shell-like only" decision.
+static BOOL MPIsShellLikeFenceLanguage(NSString *language)
+{
+    NSString *lang = [language.lowercaseString
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSArray<NSString *> *shellLike = @[@"bash", @"sh", @"zsh", @"shell"];
+    return [shellLike containsObject:lang];
+}
+
+- (IBAction)runFenceAtCursor:(id)sender
+{
+    NSString *text = self.editor.string;
+    NSUInteger cursor = self.editor.selectedRange.location;
+    NSArray<NSString *> *lines = [text componentsSeparatedByString:@"\n"];
+
+    NSUInteger offset = 0;
+    NSInteger cursorLine = -1;
+    for (NSUInteger i = 0; i < lines.count; i++)
+    {
+        NSUInteger lineLength = lines[i].length;
+        if (cursor <= offset + lineLength)
+        {
+            cursorLine = i;
+            break;
+        }
+        offset += lineLength + 1;   // +1 for the stripped "\n"
+    }
+    if (cursorLine < 0)
+        cursorLine = lines.count - 1;
+
+    static NSString * const kFencePattern = @"^```\\s*([A-Za-z0-9_+-]*)\\s*$";
+    NSRegularExpression *fenceRegex =
+        [NSRegularExpression regularExpressionWithPattern:kFencePattern options:0 error:nil];
+
+    NSInteger openLine = -1;
+    NSString *language = nil;
+    for (NSInteger i = cursorLine; i >= 0; i--)
+    {
+        NSString *trimmed = [lines[i]
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        NSTextCheckingResult *match =
+            [fenceRegex firstMatchInString:trimmed options:0
+                                      range:NSMakeRange(0, trimmed.length)];
+        if (match)
+        {
+            if ([trimmed isEqualToString:@"```"] && i != cursorLine)
+            {
+                // A bare closing fence above the cursor before any opening
+                // fence was found means the cursor sits outside a block.
+                break;
+            }
+            openLine = i;
+            language = [trimmed substringWithRange:[match rangeAtIndex:1]];
+            break;
+        }
+    }
+    if (openLine < 0)
+    {
+        NSBeep();
+        return;
+    }
+
+    NSInteger closeLine = -1;
+    for (NSUInteger i = openLine + 1; i < lines.count; i++)
+    {
+        NSString *trimmed = [lines[i]
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        if ([trimmed isEqualToString:@"```"])
+        {
+            closeLine = i;
+            break;
+        }
+    }
+    if (closeLine < 0)
+    {
+        NSBeep();
+        return;
+    }
+
+    if (!MPIsShellLikeFenceLanguage(language))
+    {
+        NSBeep();
+        return;
+    }
+
+    NSRange bodyRange = NSMakeRange(openLine + 1, closeLine - openLine - 1);
+    NSString *command = [[lines subarrayWithRange:bodyRange] componentsJoinedByString:@"\n"];
+
+    if (!self.terminalVisible)
+        [self toggleTerminal:nil];
+    [self.terminalController feed:command];
+}
+
 - (void)close
 {
     if (self.needsToUnregister)

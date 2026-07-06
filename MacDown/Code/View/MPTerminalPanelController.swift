@@ -79,7 +79,7 @@ public class MPTerminalPanelController: NSObject {
 
     /// Types `command` into the shell followed by a newline, launching the
     /// shell first if needed.
-    @objc public func feed(command: String) {
+    @objc(feed:) public func feed(command: String) {
         startIfNeeded()
         terminalView.send(txt: command + "\n")
     }

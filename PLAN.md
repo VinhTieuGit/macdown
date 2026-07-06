@@ -5,7 +5,8 @@
 - Phase 0-3: PTY terminal pane (SwiftTerm-backed). DONE, Vinh-confirmed working.
 - **E1 — Terminal font + theme.** DONE this session, build green. Verification pending Vinh (see STATE.md).
   Approved plan: `~/.claude/plans/mellow-beaming-conway.md`.
-- Phase 4 — fence extraction + Cmd+Enter. NOT started.
+- **Phase 4 — fence extraction + Cmd+Enter.** DONE, Vinh-confirmed working (2026-07-06).
+  Approved plan: `~/.claude/plans/mellow-beaming-conway.md` (overwrote completed E1 plan at same path).
 - Phase 5 — tests + verification + local commit. NOT started.
 
 ## Scope note
