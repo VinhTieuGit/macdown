@@ -9,11 +9,35 @@ MacDown is an open source Markdown editor for OS X, released under the MIT Licen
 
 Visit the [project site](http://macdown.uranusjr.com/) for more information, or download [MacDown.app.zip](http://macdown.uranusjr.com/download/latest/) directly from the [latest releases](https://github.com/MacDownApp/macdown/releases/latest) page.
 
+## This fork: built-in terminal
+
+This is a fork of [MacDownApp/macdown](https://github.com/MacDownApp/macdown) that adds a live terminal pane directly inside the editor window:
+
+* **⌘⌥T** toggles a real PTY shell session in a resizable bottom split pane, backed by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm).
+* **⌘Return** with the cursor inside a &#96;&#96;&#96;bash/sh/zsh/shell&#96;&#96;&#96; fenced code block runs that block's contents directly in the terminal (auto-opens the pane if it's closed).
+* Bundled MesloLGS NF font + a Paper/Dark theme picker for the terminal, in Preferences.
+
+![terminal pane in action](Readme_pic.png)
+
+Proposed upstream as [MacDownApp/macdown#1378](https://github.com/MacDownApp/macdown/issues/1378); until/unless merged, this feature only exists on this fork — see "Install this fork" below to build it yourself. Unchanged from upstream: everything else in this README, the MIT license, and full credit to [@uranusjr](https://github.com/uranusjr) as MacDown's original author.
+
 ## Install
 
 [Download](http://macdown.uranusjr.com/download/latest/), unzip, and drag the app to Applications folder. MacDown is also available through [Homebrew Cask](https://caskroom.github.io/):
 
     brew install --cask macdown
+
+> The steps above install upstream MacDown — no terminal pane. For this fork's terminal feature, see "Install this fork" below.
+
+### Install this fork
+
+No packaged release exists yet for this fork — build from source:
+
+    git clone https://github.com/VinhTieuGit/macdown.git
+    cd macdown
+    git checkout feature/terminal-pane
+
+Then follow "Development" → "Environment Setup" below to install dependencies and build in Xcode.
 
 ## Screenshot
 
