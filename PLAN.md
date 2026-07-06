@@ -7,7 +7,8 @@
   Approved plan: `~/.claude/plans/mellow-beaming-conway.md`.
 - **Phase 4 — fence extraction + Cmd+Enter.** DONE, Vinh-confirmed working (2026-07-06).
   Approved plan: `~/.claude/plans/mellow-beaming-conway.md` (overwrote completed E1 plan at same path).
-- Phase 5 — tests + verification + local commit. NOT started.
+- **Phase 4.5 — refactor `runFenceAtCursor:` onto pre-existing `MPFencedCodeBlock` utility.** DONE, Vinh-confirmed (2026-07-06). See STATE.md.
+- Phase 5 — tests + verification + local commit. Partial: MPFencedCodeBlockTests wired into targets and passing (23/23) as part of Phase 4.5. Remaining scope not yet re-clarified with Vinh.
 
 ## Scope note
 

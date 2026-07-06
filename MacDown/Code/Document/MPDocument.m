@@ -30,6 +30,7 @@
 #import "MPMathJaxListener.h"
 #import "WebView+WebViewPrivateHeaders.h"
 #import "MPToolbarController.h"
+#import "MPFencedCodeBlock.h"
 #import <JavaScriptCore/JavaScriptCore.h>
 #import "MacDown-Swift.h"   // Xcode-generated header for MPTerminalPanelController (Swift)
 
@@ -570,84 +571,76 @@ static BOOL MPIsShellLikeFenceLanguage(NSString *language)
     return [shellLike containsObject:lang];
 }
 
+// MPFencedCodeBlock's own semantics let an unclosed fence run to end of
+// text (see its header doc comment) so it can be reused for syntax
+// highlighting of an in-progress block. Running an unterminated fence in
+// the terminal is unwanted here, so this checks the block's last line is
+// really a closing fence delimiter (not just "ran out of text").
+static BOOL MPFencedCodeBlockIsProperlyClosed(MPFencedCodeBlock *block, NSString *text)
+{
+    // block.range may include the closing fence line's trailing "\n" (when
+    // the fence isn't the document's last line), which would otherwise
+    // leave an empty string as the last split element.
+    NSString *blockText = [[text substringWithRange:block.range]
+        stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
+    NSArray<NSString *> *blockLines = [blockText componentsSeparatedByString:@"\n"];
+    if (blockLines.count < 2)
+        return NO;
+
+    NSString *openLine = [blockLines.firstObject
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *closeLine = [blockLines.lastObject
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if (openLine.length == 0)
+        return NO;
+
+    unichar fenceChar = [openLine characterAtIndex:0];
+    if (fenceChar != '`' && fenceChar != '~')
+        return NO;
+
+    NSUInteger openFenceLength = 0;
+    while (openFenceLength < openLine.length
+           && [openLine characterAtIndex:openFenceLength] == fenceChar)
+        openFenceLength++;
+
+    NSUInteger closeFenceLength = 0;
+    while (closeFenceLength < closeLine.length
+           && [closeLine characterAtIndex:closeFenceLength] == fenceChar)
+        closeFenceLength++;
+
+    // A genuine closing line is nothing but (at least as many) fence
+    // characters as the opener.
+    return closeFenceLength >= 3
+        && closeFenceLength >= openFenceLength
+        && closeFenceLength == closeLine.length;
+}
+
 - (IBAction)runFenceAtCursor:(id)sender
 {
     NSString *text = self.editor.string;
     NSUInteger cursor = self.editor.selectedRange.location;
-    NSArray<NSString *> *lines = [text componentsSeparatedByString:@"\n"];
 
-    NSUInteger offset = 0;
-    NSInteger cursorLine = -1;
-    for (NSUInteger i = 0; i < lines.count; i++)
-    {
-        NSUInteger lineLength = lines[i].length;
-        if (cursor <= offset + lineLength)
-        {
-            cursorLine = i;
-            break;
-        }
-        offset += lineLength + 1;   // +1 for the stripped "\n"
-    }
-    if (cursorLine < 0)
-        cursorLine = lines.count - 1;
-
-    static NSString * const kFencePattern = @"^```\\s*([A-Za-z0-9_+-]*)\\s*$";
-    NSRegularExpression *fenceRegex =
-        [NSRegularExpression regularExpressionWithPattern:kFencePattern options:0 error:nil];
-
-    NSInteger openLine = -1;
-    NSString *language = nil;
-    for (NSInteger i = cursorLine; i >= 0; i--)
-    {
-        NSString *trimmed = [lines[i]
-            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        NSTextCheckingResult *match =
-            [fenceRegex firstMatchInString:trimmed options:0
-                                      range:NSMakeRange(0, trimmed.length)];
-        if (match)
-        {
-            if ([trimmed isEqualToString:@"```"] && i != cursorLine)
-            {
-                // A bare closing fence above the cursor before any opening
-                // fence was found means the cursor sits outside a block.
-                break;
-            }
-            openLine = i;
-            language = [trimmed substringWithRange:[match rangeAtIndex:1]];
-            break;
-        }
-    }
-    if (openLine < 0)
+    MPFencedCodeBlock *block = [MPFencedCodeBlock blockInString:text atLocation:cursor];
+    if (!block)
     {
         NSBeep();
         return;
     }
 
-    NSInteger closeLine = -1;
-    for (NSUInteger i = openLine + 1; i < lines.count; i++)
-    {
-        NSString *trimmed = [lines[i]
-            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        if ([trimmed isEqualToString:@"```"])
-        {
-            closeLine = i;
-            break;
-        }
-    }
-    if (closeLine < 0)
+    if (!MPFencedCodeBlockIsProperlyClosed(block, text))
     {
         NSBeep();
         return;
     }
 
-    if (!MPIsShellLikeFenceLanguage(language))
+    if (!MPIsShellLikeFenceLanguage(block.language))
     {
         NSBeep();
         return;
     }
 
-    NSRange bodyRange = NSMakeRange(openLine + 1, closeLine - openLine - 1);
-    NSString *command = [[lines subarrayWithRange:bodyRange] componentsJoinedByString:@"\n"];
+    NSString *command = [block.body
+        stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
 
     if (!self.terminalVisible)
         [self toggleTerminal:nil];
