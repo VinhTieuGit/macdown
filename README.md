@@ -1,47 +1,49 @@
 # MacDown
 
-[![](https://img.shields.io/github/release/MacDownApp/macdown.svg)](http://macdown.uranusjr.com/download/latest/)
-![Total downloads](https://img.shields.io/github/downloads/MacDownApp/macdown/latest/total.svg)
-[![Build Status](https://travis-ci.org/MacDownApp/macdown.svg?branch=master)](https://travis-ci.org/MacDownApp/macdown)
+This is a fork of [MacDownApp/macdown](https://github.com/MacDownApp/macdown), the open source Markdown editor for macOS created by [@uranusjr](https://github.com/uranusjr) and released under the MIT License. This fork adds a live terminal pane inside the editor. (Just want vanilla MacDown, no terminal? [Get it here](http://macdown.uranusjr.com/download/latest/).)
 
+![terminal pane in action](Readme_pic.png)
 
-MacDown is an open source Markdown editor for OS X, released under the MIT License. The author stole the idea from [Chen Luo](https://twitter.com/chenluois)’s [Mou](http://mouapp.com) so that people can make crappy clones.
-
-Visit the [project site](http://macdown.uranusjr.com/) for more information, or download [MacDown.app.zip](http://macdown.uranusjr.com/download/latest/) directly from the [latest releases](https://github.com/MacDownApp/macdown/releases/latest) page.
-
-## This fork: built-in terminal
-
-This is a fork of [MacDownApp/macdown](https://github.com/MacDownApp/macdown) that adds a live terminal pane directly inside the editor window:
+## Features added in this fork
 
 * **⌘⌥T** toggles a real PTY shell session in a resizable bottom split pane, backed by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm).
 * **⌘Return** with the cursor inside a &#96;&#96;&#96;bash/sh/zsh/shell&#96;&#96;&#96; fenced code block runs that block's contents directly in the terminal (auto-opens the pane if it's closed).
 * Bundled MesloLGS NF font + a Paper/Dark theme picker for the terminal, in Preferences.
 
-![terminal pane in action](Readme_pic.png)
-
-Proposed upstream as [MacDownApp/macdown#1378](https://github.com/MacDownApp/macdown/issues/1378); until/unless merged, this feature only exists on this fork — see "Install this fork" below to build it yourself. Unchanged from upstream: everything else in this README, the MIT license, and full credit to [@uranusjr](https://github.com/uranusjr) as MacDown's original author.
+Proposed upstream as [MacDownApp/macdown#1378](https://github.com/MacDownApp/macdown/issues/1378); until/unless merged, this feature only exists on this fork.
 
 ## Install
 
-[Download](http://macdown.uranusjr.com/download/latest/), unzip, and drag the app to Applications folder. MacDown is also available through [Homebrew Cask](https://caskroom.github.io/):
+No packaged release exists yet for this fork — build from source.
 
-    brew install --cask macdown
+### Requirements
 
-> The steps above install upstream MacDown — no terminal pane. For this fork's terminal feature, see "Install this fork" below.
+* OS X SDK (10.14 or later)
+* Git
+* [Bundler](http://bundler.io)
 
-### Install this fork
+> Note: Old versions of CocoaPods are not supported. Please use Bundler to execute CocoaPods, or make sure your CocoaPods is later than shown in `Gemfile.lock`.
 
-No packaged release exists yet for this fork — build from source:
+> Note: The Command Line Tools (CLT) should be unnecessary. If you failed to compile without it, please install CLT with
+>
+>     xcode-select --install
+
+An appropriate SDK should be bundled with Xcode 5 or later versions.
+
+### Build steps
 
     git clone https://github.com/VinhTieuGit/macdown.git
     cd macdown
     git checkout feature/terminal-pane
+    git submodule update --init
+    bundle install
+    bundle exec pod install
+    make -C Dependency/peg-markdown-highlight
 
-Then follow "Development" → "Environment Setup" below to install dependencies and build in Xcode.
+Then open `MacDown.xcworkspace` in Xcode. If you run into build issues later on, try updating dependencies:
 
-## Screenshot
-
-![screenshot](assets/screenshot.png)
+    git submodule update
+    bundle exec pod install
 
 ## License
 
@@ -66,60 +68,3 @@ The following editor themes and CSS files are extracted from [Mou](http://mouapp
 * Clearness Dark
 * GitHub
 * GitHub2
-
-## Development
-
-### Requirements
-
-If you wish to build MacDown yourself, you will need the following components/tools:
-
-* OS X SDK (10.14 or later)
-* Git
-* [Bundler](http://bundler.io)
-
-> Note: Old versions of CocoaPods are not supported. Please use Bundler to execute CocoaPods, or make sure your CocoaPods is later than shown in `Gemfile.lock`.
-
-> Note: The Command Line Tools (CLT) should be unnecessary. If you failed to compile without it, please install CLT with
->
->     xcode-select --install
->
-> and report back.
-
-An appropriate SDK should be bundled with Xcode 5 or later versions.
-
-### Environment Setup
-
-After cloning the repository, run the following commands inside the repository root (directory containing this `README.md` file):
-
-    git submodule update --init
-    bundle install
-    bundle exec pod install
-    make -C Dependency/peg-markdown-highlight
-
-and open `MacDown.xcworkspace` in Xcode. The first command initialises the dependency submodule(s) used in MacDown; the second one installs dependencies managed by CocoaPods.
-
-Refer to the official guides of Git and CocoaPods if you need more instructions. If you run into build issues later on, try running the following commands to update dependencies:
-
-    git submodule update
-    bundle exec pod install
-
-### Translation
-
-Please help translation on [Transifex](https://www.transifex.com/macdown/macdown/).
-
-![Transifex translation percentage](https://www.transifex.com/projects/p/macdown/resource/macdownxliff/chart/image_png/)
-
-## Discussion
-
-[![Gitter](https://badges.gitter.im/Join%20Chat.svg)](https://gitter.im/MacDownApp/macdown)
-
-Join our [Gitter channel](https://gitter.im/MacDownApp/macdown) if you have any problems with MacDown. Any suggestions are welcomed, too!
-
-You can also [file an issue directly](https://github.com/MacDownApp/macdown/issues/new) on GitHub if you prefer so. But please, **search first to make sure no-one has reported the same issue already** before opening one yourself. MacDown does not update in your computer immediately when we make changes, so something you experienced might be known, or even fixed in the development version.
-
-MacDown depends a lot on other open source projects, such as [Hoedown](https://github.com/hoedown/hoedown) for Markdown-to-HTML rendering, [Prism](http://prismjs.com) for syntax highlighting (in code blocks), and [PEG Markdown Highlight](https://github.com/ali-rantakari/peg-markdown-highlight) for editor highlighting. If you find problems when using those particular features, you can also consider reporting them directly to upstream projects as well as to MacDown’s issue tracker. I will do what I can if you report it here, but sometimes it can be more beneficial to interact with them directly.
-
-## Tipping
-
-If you find MacDown suitable for your needs, please consider [giving me a tip through PayPal](http://macdown.uranusjr.com/faq/#donation). Or, if you prefer to buy me a drink *personally* instead, just [send me a tweet](https://twitter.com/uranusjr) when you visit [Taipei, Taiwan](http://en.wikipedia.org/wiki/Taipei), where I live. I look forward to meeting you!
-
